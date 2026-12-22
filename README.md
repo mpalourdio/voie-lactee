@@ -61,5 +61,4 @@ js/main.js       Scènes, navigation, interface
 ## Limites connues
 
 - Testé uniquement dans Chromium. Firefox, Safari et les gestes tactiles restent à vérifier.
-- La galaxie vue par la tranche est trop claire et sa bande de poussière ressort mal.
 - Le pincement zoome mais ne change pas d'échelle : utiliser le menu du haut.

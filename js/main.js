@@ -211,9 +211,14 @@
   }
 
   const discStarMaterial = new THREE.ShaderMaterial({
+    vertexShader: SHADERS.discStarsVertex, fragmentShader: SHADERS.pointFragment, defines: { DUST: '' },
+    uniforms: { uPixelRatio, uGalaxyMap: { value: galaxyMap }, uMapHalf: { value: MAP_HALF } }, ...additive, depthTest: false,
+  });
+  // The Sun marker must stay visible, even through dust.
+  const markerMaterial = new THREE.ShaderMaterial({
     vertexShader: SHADERS.discStarsVertex, fragmentShader: SHADERS.pointFragment, uniforms: { uPixelRatio }, ...additive, depthTest: false,
   });
-  function pointCloud(count, fill) {
+  function pointCloud(count, fill, material = discStarMaterial) {
     const pos = new Float32Array(count * 3), col = new Float32Array(count * 3), lum = new Float32Array(count);
     for (let i = 0; i < count; i++) {
       const s = fill(i);
@@ -225,7 +230,7 @@
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('aColor', new THREE.BufferAttribute(col, 3));
     g.setAttribute('aLum', new THREE.BufferAttribute(lum, 1));
-    const points = new THREE.Points(g, discStarMaterial);
+    const points = new THREE.Points(g, material);
     points.frustumCulled = false;
     points.renderOrder = 2;
     return points;
@@ -283,7 +288,7 @@
     },
     enter: 'stars', enterLabel: 'Rejoindre le voisinage stellaire',
   });
-  scenes.galaxy.add(pointCloud(1, () => ({ p: sunInGalaxy.position.toArray(), c: [3.2, 2.6, 1.7], l: 14 })));
+  scenes.galaxy.add(pointCloud(1, () => ({ p: sunInGalaxy.position.toArray(), c: [3.2, 2.6, 1.7], l: 14 }), markerMaterial));
 
   for (const mark of LANDMARKS) {
     const position = mark.id === 'sgr-a' ? new Vector3() : galacticPosition(...mark.gal);
