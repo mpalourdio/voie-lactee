@@ -57,7 +57,3 @@ js/main.js       Scènes, navigation, interface
 - Orbites : éléments képlériens du JPL, valables de 1800 à 2050 environ
 - Bras spiraux : simplifiés d'après Reid et al., 2019
 - Photos : Wikimedia Commons, crédit indiqué dans chaque fiche
-
-## Limites connues
-
-- Testé dans Chromium et Firefox sur ordinateur, et dans Firefox Focus sur smartphone, gestes tactiles compris. Safari reste à vérifier.
