@@ -2,6 +2,8 @@
 
 Exploration interactive de la Voie lactée, des étoiles voisines et du Système solaire, dans le navigateur.
 
+**[Voir le site](https://mpalourdio.github.io/voie-lactee/)**
+
 ## Lancer
 
 Ouvrir `index.html` dans un navigateur récent avec WebGL 2. Il n'y a ni installation, ni compilation, ni serveur.
