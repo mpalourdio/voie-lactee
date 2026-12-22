@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Voie lactée</title>
+  <meta name="description" content="Exploration interactive de la Voie lactée, des étoiles voisines et du Système solaire.">
+  <meta name="theme-color" content="#05060a">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Voie lactée">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:title" content="Voie lactée">
+  <meta property="og:description" content="Exploration interactive de la Voie lactée, des étoiles voisines et du Système solaire.">
+  <meta property="og:url" content="https://mpalourdio.github.io/voie-lactee/">
+  <meta property="og:image" content="https://mpalourdio.github.io/voie-lactee/preview.png">
+  <meta property="og:image:secure_url" content="https://mpalourdio.github.io/voie-lactee/preview.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="La Voie lactée vue de l’extérieur, avec ses bras spiraux bleutés et son centre doré.">
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="view" tabindex="0" aria-label="Vue 3D. Glisser pour tourner, molette ou pincement pour zoomer, clic sur un astre pour s’en approcher."></canvas>
+  <canvas id="crossfade" aria-hidden="true"></canvas>
+  <div id="labels"></div>
+
+  <nav id="scales" aria-label="Échelles"></nav>
+
+  <button id="index-toggle" type="button" aria-expanded="false" aria-controls="index">Astres</button>
+  <nav id="index" aria-label="Astres de cette échelle"></nav>
+
+  <aside id="panel" aria-live="polite" hidden>
+    <button id="panel-close" type="button" aria-label="Fermer la fiche">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.5"/></svg>
+    </button>
+    <div id="panel-body"></div>
+  </aside>
+
+  <footer id="bar">
+    <div id="time" hidden>
+      <button id="time-play" type="button" aria-label="Mettre en pause"></button>
+      <output id="time-date"></output>
+      <label class="visually-hidden" for="time-speed">Vitesse du temps</label>
+      <select id="time-speed"></select>
+      <button id="time-now" type="button">Maintenant</button>
+    </div>
+    <p id="readout"></p>
+    <div id="toggles">
+      <label><input type="checkbox" id="toggle-labels" checked> Noms</label>
+      <label id="toggle-orbits-label"><input type="checkbox" id="toggle-orbits" checked> Orbites</label>
+      <button id="credits-open" type="button">Sources</button>
+    </div>
+  </footer>
+
+  <dialog id="credits" aria-labelledby="credits-title">
+    <h2 id="credits-title">Sources et échelles</h2>
+    <p><strong>Ce qui est réel.</strong> La position des planètes à la date affichée, leur inclinaison et leur rotation, la phase de la Lune, la position, la couleur et l’éclat des étoiles du catalogue.</p>
+    <p><strong>Ce qui est adapté.</strong> Dans le Système solaire, tailles et distances sont comprimées : à l’échelle vraie, les planètes seraient invisibles. Les étoiles approchées de près sont agrandies. Aux vitesses élevées, la rotation des planètes et des lunes est ralentie.</p>
+    <p><strong>Ce qui est reconstitué.</strong> La galaxie vue de l’extérieur, et la surface des étoiles autres que le Soleil.</p>
+    <ul>
+      <li>Panorama du ciel : ESO/S. Brunier, CC BY 4.0</li>
+      <li>Étoiles : catalogue HYG (Hipparcos, Yale, Gliese), David Nash, CC BY-SA</li>
+      <li>Textures : Solar System Scope, CC BY 4.0, et Celestia, d’après la NASA, le JPL et l’USGS</li>
+      <li>Orbites : éléments képlériens du JPL</li>
+      <li>Bras spiraux : simplifiés d’après Reid et al., 2019</li>
+      <li>Photos : crédit indiqué sous chaque image, via Wikimedia Commons</li>
+    </ul>
+    <form method="dialog"><button type="submit">Fermer</button></form>
+  </dialog>
+
+  <p id="status" role="status"></p>
+  <noscript><p class="fatal">Cette page a besoin de JavaScript pour afficher la galaxie.</p></noscript>
+
+  <!-- Classic scripts on purpose: local ES modules are blocked when the page is opened from disk. -->
+  <script src="js/data.js"></script>
+  <script src="js/shaders.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
