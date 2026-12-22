@@ -60,4 +60,4 @@ js/main.js       Scènes, navigation, interface
 
 ## Limites connues
 
-- Testé uniquement dans Chromium. Firefox, Safari et les gestes tactiles restent à vérifier.
+- Testé dans Chromium et Firefox sur ordinateur, et dans Firefox Focus sur smartphone, gestes tactiles compris. Safari reste à vérifier.
