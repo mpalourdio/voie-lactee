@@ -164,7 +164,6 @@ const SHADERS = {
       float tPlane = clamp(-ro.y / (abs(rd.y) < 0.0005 ? 0.0005 : rd.y), tNear, tFar);
       float k = 0.3 / steep;
       float uA = asinhf((tNear - tPlane) / k), uB = asinhf((tFar - tPlane) / k);
-      const int STEPS = 52;
       float du = (uB - uA) / float(STEPS);
       float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
 

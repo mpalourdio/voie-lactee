@@ -29,6 +29,10 @@
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
   const compact = matchMedia('(max-width: 820px)');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  // Phones and tablets have dense screens and modest GPUs.
+  const QUALITY = matchMedia('(pointer: coarse)').matches
+    ? { maxPixelRatio: 1.5, samples: 2, galaxySteps: 30, discStars: 100000, starGain: 1.6 }
+    : { maxPixelRatio: 2, samples: 4, galaxySteps: 52, discStars: 260000, starGain: 1 };
   const nf = (n, digits = 0) => n.toLocaleString('fr-FR', { maximumFractionDigits: digits });
 
   // ---------------------------------------------------------------- Renderer
@@ -43,11 +47,11 @@
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.setClearColor(0x000000, 1);
 
-  let pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+  let pixelRatio = Math.min(window.devicePixelRatio || 1, QUALITY.maxPixelRatio);
   const camera = new THREE.PerspectiveCamera(45, 1, 0.05, 6000);
   const scenes = { galaxy: new THREE.Scene(), stars: new THREE.Scene(), solar: new THREE.Scene() };
 
-  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }));
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: QUALITY.samples }));
   const renderPass = new RenderPass(scenes.galaxy, camera);
   const bloomPass = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.4, 0.6, 1.0);
   composer.addPass(renderPass);
@@ -197,6 +201,7 @@
     const volume = new THREE.Mesh(new THREE.BoxGeometry(box.x * 2, box.y * 2, box.z * 2), new THREE.ShaderMaterial({
       vertexShader: SHADERS.galaxyVertex,
       fragmentShader: SHADERS.galaxyFragment,
+      defines: { STEPS: QUALITY.galaxySteps },
       uniforms: { uMap: { value: galaxyMap }, uHalfSize: { value: MAP_HALF }, uBarAngle: { value: BAR_ANGLE }, uBox: { value: box } },
       side: THREE.BackSide,
       transparent: true,
@@ -249,7 +254,7 @@
     return sum;
   }
 
-  scenes.galaxy.add(pointCloud(260000, () => {
+  scenes.galaxy.add(pointCloud(QUALITY.discStars, () => {
     let R, beta, arm;
     do {
       R = -9.5 * Math.log(1 - Math.random() * 0.995) + 1;
@@ -259,7 +264,7 @@
     const youth = R > 11 && Math.random() < arm * 0.5;
     const temp = youth ? 7500 + Math.random() * 16000 : 3400 + Math.random() * 2900;
     const c = blackbody(temp);
-    const gain = 0.22 + Math.random() * 0.3;
+    const gain = (0.22 + Math.random() * 0.3) * QUALITY.starGain; // fewer stars, each a little brighter
     const height = (youth ? 0.16 : 0.42) * gaussian();
     return {
       p: [-R * Math.cos(beta), height, -R * Math.sin(beta)],
