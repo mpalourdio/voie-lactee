@@ -922,19 +922,59 @@
     if (next) goHome(next);
   }
 
-  // Scrolling past either end of a scale moves on to the next one.
+  // Zooming past either end of a scale moves on to the next one.
+  const atOuterLimit = () => offsetNow().length() > controls.maxDistance * 0.985;
+  const atInnerLimit = () => focus === VIEWS[level].gate && offsetNow().length() < controls.minDistance * 1.03;
+
   let scrollPush = 0;
   canvas.addEventListener('wheel', (event) => {
     if (anim) return;
-    const distance = offsetNow().length();
-    const out = event.deltaY > 0 && distance > controls.maxDistance * 0.985;
-    const into = event.deltaY < 0 && focus === VIEWS[level].gate && distance < controls.minDistance * 1.03;
+    const out = event.deltaY > 0 && atOuterLimit();
+    const into = event.deltaY < 0 && atInnerLimit();
     scrollPush = out || into ? scrollPush + 1 : 0;
     if (scrollPush >= 2) {
       scrollPush = 0;
       changeScale(out ? -1 : 1);
     }
   }, { passive: true });
+
+  // Same with a pinch. The change waits for a finger to lift: OrbitControls would otherwise resume
+  // the gesture after the flight and make the zoom jump.
+  const PINCH_PUSH = 1.25;
+  const touches = new Map();
+  let pinchStart = 0, pinchStep = 0;
+  const resetPinch = () => { pinchStart = pinchStep = 0; };
+  const trackTouch = (event) => touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  canvas.addEventListener('pointerdown', (event) => {
+    if (event.pointerType !== 'touch') return;
+    trackTouch(event);
+    resetPinch();
+  });
+  canvas.addEventListener('pointermove', (event) => {
+    if (!touches.has(event.pointerId)) return;
+    trackTouch(event);
+    const out = atOuterLimit();
+    if (anim || touches.size !== 2 || !(out || atInnerLimit())) {
+      resetPinch();
+      return;
+    }
+    const [a, b] = touches.values();
+    const spread = Math.max(Math.hypot(a.x - b.x, a.y - b.y), 1);
+    // Only what is pinched once the limit is reached counts.
+    pinchStart ||= spread;
+    if (out) pinchStep = pinchStart / spread > PINCH_PUSH ? -1 : 0;
+    else pinchStep = spread / pinchStart > PINCH_PUSH ? 1 : 0;
+  });
+  for (const type of ['pointerup', 'pointercancel']) {
+    canvas.addEventListener(type, (event) => {
+      if (!touches.delete(event.pointerId)) return;
+      const step = type === 'pointerup' && !anim ? pinchStep : 0;
+      resetPinch();
+      if (!step) return;
+      pressed = null; // not a tap on an object
+      changeScale(step);
+    });
+  }
 
   // ================================================================ LABELS AND PICKING
   const labelsEl = $('labels');

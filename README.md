@@ -24,7 +24,7 @@ Une connexion internet est nécessaire : Three.js, la police, les textures, le c
 | --- | --- |
 | Glisser | Tourner autour de l'astre |
 | Molette ou pincement | Zoomer |
-| Molette au-delà du zoom maximal | Changer d'échelle (vers l'intérieur, seulement si la vue est centrée sur le Soleil) |
+| Molette ou pincement au-delà du zoom maximal | Changer d'échelle (vers l'intérieur, seulement si la vue est centrée sur le Soleil) |
 | Clic sur un astre, son nom ou la liste | S'en approcher et ouvrir sa fiche |
 | `1`, `2`, `3` | Aller à une échelle |
 | `Échap` | Revenir à la vue d'ensemble |
@@ -61,4 +61,3 @@ js/main.js       Scènes, navigation, interface
 ## Limites connues
 
 - Testé uniquement dans Chromium. Firefox, Safari et les gestes tactiles restent à vérifier.
-- Le pincement zoome mais ne change pas d'échelle : utiliser le menu du haut.
