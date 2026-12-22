@@ -35,6 +35,12 @@ float ridged(vec3 p, int octaves) {
 }
 `;
 
+// Shared by the volume and the disc stars, so both are hidden by the same dust.
+const GLSL_DUST = /* glsl */ `
+const vec3 DUST_SIGMA = vec3(1.9, 2.7, 3.9);
+float dustHeight(float R) { return 0.15 + 0.003 * R; }
+`;
+
 const SHADERS = {
   fullscreenVertex: /* glsl */ `
     varying vec2 vUv;
@@ -139,6 +145,7 @@ const SHADERS = {
     uniform float uHalfSize, uBarAngle;
     uniform vec3 uBox;
     ${GLSL_NOISE}
+    ${GLSL_DUST}
 
     float asinhf(float x) { return sign(x) * log(abs(x) + sqrt(x * x + 1.0)); }
 
@@ -175,9 +182,11 @@ const SHADERS = {
         // Shear the map with height, otherwise its details extrude into vertical curtains.
         vec2 shear = (vec2(noise(p * 1.1), noise(p * 1.1 + 31.7)) - 0.5) * min(ay * 5.0, 2.6);
         vec4 m = textureLod(uMap, (p.xz + shear) / uHalfSize * 0.5 + 0.5, 0.0);
+        // Young blue stars hug the plane, old ones spread higher. Dividing by the height keeps
+        // the face-on brightness unchanged.
         float hStars = 0.26 + 0.005 * R;
-        float hDust = 0.15 + 0.003 * R;
-        vec3 emit = m.rgb * exp(-ay / hStars) * 1.75;
+        vec3 spread = vec3(1.22, 1.13, 1.02);
+        vec3 emit = m.rgb * exp(-ay / (hStars * spread)) / spread * 1.75;
         emit += vec3(1.0, 0.84, 0.66) * exp(-R / 10.0) * exp(-ay / 2.4) * 0.008; // thick disc
 
         vec3 q = vec3(cb * p.x - sb * p.z, p.y, sb * p.x + cb * p.z);
@@ -186,12 +195,12 @@ const SHADERS = {
         emit += vec3(1.0, 0.74, 0.47) * exp(-bar * 2.0) * 0.75;
         emit += vec3(1.0, 0.80, 0.56) * exp(-bulge * 2.3) * 1.7;
 
-        float dust = m.a * exp(-ay / hDust);
+        float dust = m.a * exp(-ay / dustHeight(R));
         // Finer clouds than the baked map can hold, only once we are close enough to see them.
         float near = smoothstep(22.0, 5.0, t);
         if (near > 0.0 && dust > 0.01) dust *= mix(1.0, 2.3 * ridged(p * 1.7, 4), near);
 
-        vec3 sigma = dust * vec3(1.9, 2.7, 3.9);
+        vec3 sigma = dust * DUST_SIGMA;
         vec3 stepTrans = exp(-sigma * dt);
         light += trans * emit * dt * (1.0 + stepTrans) * 0.5;
         trans *= stepTrans;
@@ -202,15 +211,44 @@ const SHADERS = {
       light /= 1.0 + 0.16 * dot(light, vec3(0.333)); // tame the long edge-on sight lines
       // Inside the disc the glow resolves into individual stars, so let the haze recede.
       float outside = smoothstep(3.0, 48.0, length(ro - vec3(clamp(ro.x, -45.0, 45.0), 0.0, clamp(ro.z, -45.0, 45.0))));
-      gl_FragColor = vec4(light * mix(0.30, 1.0, outside), alpha);
+      // Seen from outside, grazing rays cross the whole disc and would burn out: lower the exposure.
+      float grazing = mix(0.5, 1.0, smoothstep(0.0, 0.3, abs(rd.y)));
+      gl_FragColor = vec4(light * mix(0.30, grazing, outside), alpha);
     }
   `,
 
   discStarsVertex: /* glsl */ `
     attribute float aLum;
     attribute vec3 aColor;
-    uniform float uPixelRatio;
+    uniform float uPixelRatio, uMapHalf;
+    uniform sampler2D uGalaxyMap;
     varying vec3 vColor;
+    ${GLSL_DUST}
+
+    // Dust column between the star and the camera.
+    float dustColumn(vec3 from, vec3 to) {
+      vec3 path = to - from;
+      // Keep only the part of the path that crosses the dusty slab.
+      vec3 slab = vec3(57.0, 1.6, 57.0);
+      vec3 inv = 1.0 / (path + vec3(equal(path, vec3(0.0))) * 1e-6);
+      vec3 a = (-slab - from) * inv, b = (slab - from) * inv;
+      vec3 lo = min(a, b), hi = max(a, b);
+      float t0 = max(max(lo.x, lo.y), max(lo.z, 0.0)), t1 = min(min(hi.x, hi.y), min(hi.z, 1.0));
+      if (t1 <= t0) return 0.0;
+      const int STEPS = 10;
+      float dt = (t1 - t0) / float(STEPS), sum = 0.0;
+      for (int i = 0; i < STEPS; i++) {
+        vec3 p = from + path * (t0 + (float(i) + 0.5) * dt);
+        float h = dustHeight(length(p.xz));
+        // Exact mean of exp(-|y| / h) over the step: the layer is thinner than a steep step.
+        float y0 = p.y - path.y * dt * 0.5, y1 = p.y + path.y * dt * 0.5;
+        float mean = abs(y1 - y0) < 0.01 ? exp(-abs(p.y) / h)
+          : h * (sign(y1) * (1.0 - exp(-abs(y1) / h)) - sign(y0) * (1.0 - exp(-abs(y0) / h))) / (y1 - y0);
+        sum += textureLod(uGalaxyMap, p.xz / uMapHalf * 0.5 + 0.5, 0.0).a * mean;
+      }
+      return sum * dt * length(path);
+    }
+
     void main() {
       vec4 mv = modelViewMatrix * vec4(position, 1.0);
       float d = max(-mv.z, 0.05);
@@ -218,6 +256,9 @@ const SHADERS = {
       float px = clamp(size, 1.1, 5.0);
       float fade = min(1.0, pow(size / px, 1.4)) * smoothstep(0.05, 0.6, d);
       vColor = aColor * fade;
+      #ifdef DUST
+        vColor *= exp(-DUST_SIGMA * dustColumn(position, cameraPosition));
+      #endif
       gl_PointSize = px * uPixelRatio;
       gl_Position = projectionMatrix * mv;
     }
